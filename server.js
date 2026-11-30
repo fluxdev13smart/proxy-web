@@ -1,8 +1,10 @@
 // server.js
 
 const express = require('express');
-const httpProxy = require('http-proxy-middleware');
-const app = express();
+const proxyMiddleware = require('http-proxy-middleware'); // <-- Renamed the variable!
+// ...
+app.use('/', proxyMiddleware({ /* config */ }));       // <-- Use the new name here!
+
 const PORT = 3000; // The port your website/server will run on
 
 // Global array to store all the intercepted traffic logs (this is our temporary database)
