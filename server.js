@@ -64,7 +64,7 @@ app.get('/api/logs', (req, res) => {
 // ==================================================
 // 3. THE PROXY MIDDLEWARE (The Interceptor)
 app.use('/', httpProxy({
-    target: 'http://google.com', // <-- CHANGE THIS TO MONITOR A DIFFERENT SITE! (e.g., https://facebook.com)
+    target: 'https://jsonplaceholder.typicode.com', // <-- CHANGE THIS TO MONITOR A DIFFERENT SITE! (e.g., https://facebook.com)
     changeOrigin: true,         // Essential for making the target server think the request came from us
     pathRewrite: {             // Ensures that requests to / are correctly routed to the root of Google.com
         '^/': '/' 
