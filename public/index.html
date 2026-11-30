@@ -1,0 +1,104 @@
+<!-- public/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌐 MITM Traffic Monitor Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f9; color: #333; margin: 0; padding: 20px; }
+        h1 { color: #0056b3; text-align: center; border-bottom: 3px solid #007bff; padding-bottom: 15px; margin-bottom: 20px;}
+        .container { max-width: 950px; margin: auto; background: white; padding: 40px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        h2 { color: #333; margin-top: 35px; font-size: 1.4em;}
+        #trafficLog { list-style: none; padding: 0; max-height: 60vh; overflow-y: scroll; border: 1px solid #ddd; background-color: #e9ecef; padding: 20px; border-radius: 8px;}
+        .log-entry { margin-bottom: 18px; padding: 15px; border-left: 6px solid; transition: all 0.3s ease; background-color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        /* Status Colors */
+        .status-200 { border-left-color: #28a745 !important; } /* Success (Green) */
+        .status-4xx { border-left-color: #ffc107 !important; } /* Client Error (Yellow/Orange) */
+        .status-5xx { border-left-color: #dc3545 !important; } /* Server Error (Red) */
+        .log-entry strong { display: block; font-size: 1.2em; color: #0056b3; margin-bottom: 8px;}
+        .detail { font-size: 0.95em; color: #555; line-height: 1.4; }
+    </style>
+</head>
+<body onload="fetchTrafficLog()">
+
+    <div class="container">
+        <h1>🌐 MITM Traffic Monitor Dashboard</h1>
+        <p style="text-align: center; font-size: 1.1em;">This dashboard displays traffic intercepted by the proxy server running on this page. Start browsing Google (or change the target in `server.js`) to see data flow!</p>
+
+        <h2>Live Traffic Log</h2>
+        <ul id="trafficLog">
+            <!-- Log entries will be inserted here by JavaScript -->
+            <li class="log-entry status-200"><strong>[SYSTEM]</strong> Proxy is active and listening on Port 3000. Waiting for traffic...</li>
+        </ul>
+
+    </div>
+
+    <script>
+        // Function to fetch the log data from our server's API endpoint
+        async function fetchTrafficLog() {
+            try {
+                const response = await fetch('/api/logs');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                const data = await response.json();
+
+                const logList = document.getElementById('trafficLog');
+                logList.innerHTML = ''; // Clear existing logs
+
+                // --- START OF THE MISSING LOGIC ---
+
+                if (data.length === 0) {
+                    // Case 1: No traffic logged yet
+                    logList.innerHTML = '<li class="log-entry status-200"><strong>[SYSTEM]</strong> No traffic logged yet</li>';
+                } else {
+                    // Case 2: Traffic exists, so render it!
+                    data.forEach(entry => {
+                        // Determine the CSS class based on the HTTP Status Code
+                        let statusClass = 'status-200'; // Default to success (green)
+                        if (entry.status >= 400 && entry.status < 500) {
+                            statusClass = 'status-4xx'; // Client error (yellow/orange)
+                        } else if (entry.status >= 500) {
+                            statusClass = 'status-5xx'; // Server error (red)
+                        }
+
+                        // Format the request body for display (truncate long queries)
+                        let formattedBody = entry.body ? entry.body.trim() : "N/A";
+                        if (formattedBody.length > 100) {
+                            formattedBody = formattedBody.substring(0, 97) + '...';
+                        }
+
+                        // Create the HTML list item element
+                        const listItem = document.createElement('li');
+                        listItem.className = `log-entry ${statusClass}`;
+                        
+                        // Build the content structure
+                        listItem.innerHTML = `
+                            <strong>${entry.method} &rarr; ${entry.url}</strong>
+                            <div class="detail">
+                                <span>🕒 Time: ${new Date(entry.timestamp).toLocaleTimeString()}</span> | 
+                                <span>📍 IP: ${entry.ip}</span> | 
+                                <span>⚙️ User Agent: ${entry.userAgent.substring(0, 60)}...</span><br>
+                                <span style="font-weight: bold; color: #333;">Status Code: ${entry.status}</span>
+                            </div>
+                            ${formattedBody !== "N/A" ? `<div class="detail">🔍 Query / Body: ${formattedBody}</div>` : ''}
+                        `;
+
+                        logList.appendChild(listItem);
+                    });
+                }
+            } catch (error) {
+                console.error("Error fetching traffic log:", error);
+                // Display an error message if the API call fails
+                const logList = document.getElementById('trafficLog');
+                logList.innerHTML = `<li class="log-entry status-5xx"><strong>[ERROR]</strong> Failed to load logs from server: ${error.message}</li>`;
+            }
+        }
+
+        // Set the interval to run fetchTrafficLog every 5 seconds (5000 milliseconds)
+        setInterval(fetchTrafficLog, 5000);
+
+    </script>
+</body>
+</html>
